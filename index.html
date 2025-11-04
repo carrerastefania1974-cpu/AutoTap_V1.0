@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1e40af">
+    <title>Auto Tap - Memorizza Punti</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .banco-selector {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+
+        .banco-btn {
+            flex-shrink: 0;
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .banco-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+        }
+
+        .punto-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .punto-info {
+            flex: 1;
+        }
+
+        .punto-label {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .punto-coords {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .btn-delete {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-success {
+            background: #10b981;
+        }
+
+        .btn-warning {
+            background: #f59e0b;
+        }
+
+        .status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status.info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .counter {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Auto Tap</h1>
+            <p>Memorizza fino a 10 punti per banco</p>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 15px; color: #667eea;">Seleziona Banco</h3>
+            <div class="banco-selector" id="bancoSelector"></div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 15px; color: #667eea;">Aggiungi Punto</h3>
+            <div class="input-group">
+                <label>Nome Punto (o "SALTA")</label>
+                <input type="text" id="puntoNome" placeholder="es: Pulsante Menu, SALTA">
+            </div>
+            <div class="input-group">
+                <label>Coordinata X</label>
+                <input type="number" id="puntoX" placeholder="es: 150">
+            </div>
+            <div class="input-group">
+                <label>Coordinata Y</label>
+                <input type="number" id="puntoY" placeholder="es: 300">
+            </div>
+            <button class="btn-primary" onclick="aggiungiPunto()">➕ Aggiungi Punto</button>
+            <div class="counter" id="counter"></div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom: 15px; color: #667eea;">Punti Salvati</h3>
+            <div id="puntiList"></div>
+        </div>
+
+        <div class="card">
+            <button class="btn-primary btn-success" onclick="eseguiSequenza()">▶️ Esegui Sequenza</button>
+            <button class="btn-primary btn-warning" onclick="esportaDati()">💾 Esporta Dati</button>
+            <button class="btn-primary" style="background: #6b7280;" onclick="cancellaBanco()">🗑️ Cancella Banco</button>
+        </div>
+
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        let bancoCorrente = 1;
+        const MAX_PUNTI = 10;
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js')
+                .then(reg => console.log('Service Worker registrato'))
+                .catch(err => console.log('Errore Service Worker:', err));
+        }
+
+        function caricaDati() {
+            const dati = localStorage.getItem(`banco_${bancoCorrente}`);
+            return dati ? JSON.parse(dati) : [];
+        }
+
+        function salvaDati(punti) {
+            localStorage.setItem(`banco_${bancoCorrente}`, JSON.stringify(punti));
+        }
+
+        function inizializzaBanchi() {
+            const selector = document.getElementById('bancoSelector');
+            selector.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const btn = document.createElement('button');
+                btn.className = `banco-btn ${i === bancoCorrente ? 'active' : ''}`;
+                btn.textContent = `Banco ${i}`;
+                btn.onclick = () => cambiaBanco(i);
+                selector.appendChild(btn);
+            }
+        }
+
+        function cambiaBanco(numero) {
+            bancoCorrente = numero;
+            inizializzaBanchi();
+            aggiornaPuntiList();
+        }
+
+        function mostraStatus(messaggio, tipo = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = messaggio;
+            status.className = `status show ${tipo}`;
+            setTimeout(() => {
+                status.className = 'status';
+            }, 3000);
+        }
+
+        function aggiungiPunto() {
+            const nome = document.getElementById('puntoNome').value.trim();
+            const x = document.getElementById('puntoX').value;
+            const y = document.getElementById('puntoY').value;
+
+            if (!nome || !x || !y) {
+                mostraStatus('Compila tutti i campi!', 'error');
+                return;
+            }
+
+            const punti = caricaDati();
+            
+            if (punti.length >= MAX_PUNTI) {
+                mostraStatus(`Massimo ${MAX_PUNTI} punti per banco!`, 'error');
+                return;
+            }
+
+            punti.push({
+                nome: nome,
+                x: parseInt(x),
+                y: parseInt(y),
+                timestamp: Date.now()
+            });
+
+            salvaDati(punti);
+            aggiornaPuntiList();
+
+            document.getElementById('puntoNome').value = '';
+            document.getElementById('puntoX').value = '';
+            document.getElementById('puntoY').value = '';
+
+            mostraStatus('Punto aggiunto!', 'success');
+        }
+
+        function aggiornaPuntiList() {
+            const punti = caricaDati();
+            const list = document.getElementById('puntiList');
+            const counter = document.getElementById('counter');
+
+            counter.textContent = `${punti.length} / ${MAX_PUNTI} punti`;
+
+            if (punti.length === 0) {
+                list.innerHTML = '<div class="empty-state">Nessun punto salvato.<br>Aggiungi il primo punto!</div>';
+                return;
+            }
+
+            list.innerHTML = punti.map((punto, index) => `
+                <div class="punto-item">
+                    <div class="punto-info">
+                        <div class="punto-label">${punto.nome}</div>
+                        <div class="punto-coords">X: ${punto.x} | Y: ${punto.y}</div>
+                    </div>
+                    <button class="btn-delete" onclick="eliminaPunto(${index})">Elimina</button>
+                </div>
+            `).join('');
+        }
+
+        function eliminaPunto(index) {
+            const punti = caricaDati();
+            punti.splice(index, 1);
+            salvaDati(punti);
+            aggiornaPuntiList();
+            mostraStatus('Punto eliminato', 'info');
+        }
+
+        function cancellaBanco() {
+            if (confirm(`Vuoi cancellare tutti i punti del Banco ${bancoCorrente}?`)) {
+                salvaDati([]);
+                aggiornaPuntiList();
+                mostraStatus('Banco cancellato', 'info');
+            }
+        }
+
+        function eseguiSequenza() {
+            const punti = caricaDati();
+            
+            if (punti.length === 0) {
+                mostraStatus('Nessun punto da eseguire!', 'error');
+                return;
+            }
+
+            mostraStatus(`Esecuzione di ${punti.length} punti...`, 'info');
+
+            punti.forEach((punto, index) => {
+                setTimeout(() => {
+                    console.log(`TAP su "${punto.nome}" - X:${punto.x} Y:${punto.y}`);
+                    
+                    if (punto.nome.toUpperCase() === 'SALTA') {
+                        console.log('⚠️ Riconosciuto comando SALTA - Esecuzione tap speciale');
+                    }
+                    
+                    if (index === punti.length - 1) {
+                        mostraStatus('Sequenza completata!', 'success');
+                    }
+                }, index * 500);
+            });
+        }
+
+        function esportaDati() {
+            const tuttiDati = {};
+            for (let i = 1; i <= 10; i++) {
+                const dati = localStorage.getItem(`banco_${i}`);
+                if (dati) {
+                    tuttiDati[`banco_${i}`] = JSON.parse(dati);
+                }
+            }
+
+            const dataStr = JSON.stringify(tuttiDati, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `autotap_backup_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            mostraStatus('Dati esportati!', 'success');
+        }
+
+        inizializzaBanchi();
+        aggiornaPuntiList();
+    </script>
+</body>
+</html>
